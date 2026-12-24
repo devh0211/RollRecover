@@ -19,7 +19,6 @@ const organisationSchema = new mongoose.Schema({
         default : () => ({})
     },
 },
-
     {
         timestamps : true, // auto manages createdAt and updatedAt
         versionKey : false
