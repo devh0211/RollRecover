@@ -35,10 +35,12 @@ const userSchema = new mongoose.Schema({
     }
 },
     {
-        timestamps : true, // auto manages createdAt and updatedAt
+        timestamps : true,
         versionKey : false
     }
 );
+
+userSchema.index({ orgId: 1, email: 1 }, { unique: true });
 
 const userModel = mongoose.model("users", userSchema);
 

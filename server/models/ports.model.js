@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 
-const portSchema = new mongoose.Schema(
-  {
+const portSchema = new mongoose.Schema({
     code: {
       type: String,
       required: true,
@@ -31,10 +30,10 @@ const portSchema = new mongoose.Schema(
       default: false,
     },
 },
-  {
-    timestamps: true,
-    versionKey: false,
-  }
+    {
+        timestamps: true,
+        versionKey: false,
+    }
 );
 
 const portModel = mongoose.model('Port', portSchema);
