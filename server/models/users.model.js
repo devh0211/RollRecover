@@ -1,4 +1,4 @@
-const { default: mongoose, model, Model } = require("mongoose");
+const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
     orgID : {
@@ -40,7 +40,7 @@ const userSchema = new mongoose.Schema({
     }
 );
 
-userSchema.index({ orgId: 1, email: 1 }, { unique: true });
+userSchema.index({ orgID: 1, email: 1 }, { unique: true });
 
 const userModel = mongoose.model("users", userSchema);
 
