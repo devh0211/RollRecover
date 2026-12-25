@@ -6,4 +6,10 @@ async function postRegister(req, res) {
   return res.status(201).json(result);
 }
 
-module.exports = { postRegister };
+async function postLogin(req, res) {
+  const result = await authService.loginUser(req.body || {});
+
+  return res.status(200).json(result);
+}
+
+module.exports = { postRegister, postLogin };

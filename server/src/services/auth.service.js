@@ -1,9 +1,16 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 const userModel = require('../models/users.model');
 const organisationModel = require('../models/organisations.model');
 const HttpError = require('../utils/httpError.util');
+
+const ACCESS_MINUTES = 15;
+
+function secret() {
+  return process.env.JWT_SECRET || 'rollrecover-dev-secret-change-in-production';
+}
 
 function publicUser(user) {
   return {
@@ -13,6 +20,20 @@ function publicUser(user) {
     orgId: user.orgID,
     role: user.role,
   };
+}
+
+function signToken(user) {
+  return jwt.sign(
+    {
+      sub: String(user._id),
+      email: user.email,
+      orgId: user.orgID,
+      role: user.role,
+      typ: 'access',
+    },
+    secret(),
+    { expiresIn: `${ACCESS_MINUTES}m` }
+  );
 }
 
 async function registerUser({ email, password, name = '' } = {}) {
@@ -52,4 +73,29 @@ async function registerUser({ email, password, name = '' } = {}) {
   return { user: publicUser(user) };
 }
 
-module.exports = { registerUser, publicUser };
+async function loginUser({ email, password } = {}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+
+  const user = await userModel.findOne({ email: cleanEmail }).select('+passwordHash');
+
+  const ok = user
+    ? await bcrypt.compare(String(password || ''), user.passwordHash)
+    : false;
+
+  if (!ok) {
+    throw new HttpError(401, 'Email or password is incorrect.', 'invalid_credentials');
+  }
+
+  return {
+    token: signToken(user),
+    expiresIn: ACCESS_MINUTES * 60,
+    user: publicUser(user),
+  };
+}
+
+module.exports = {
+  registerUser,
+  loginUser,
+  signToken,
+  publicUser,
+};
