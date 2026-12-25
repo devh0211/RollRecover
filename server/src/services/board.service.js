@@ -2,25 +2,32 @@ const portModel = require('../models/ports.model');
 const vesselModel = require('../models/vessels.model');
 const shipmentModel = require('../models/shipments.model');
 const requestModel = require('../models/requests.model');
+const stateModel = require('../models/state.model');
+
+const { seedDemo, stateKey } = require('../seed');
 
 async function fetchBoard(orgId = 'demo') {
-  const [ports, vessels, shipments, requests] = await Promise.all([
-    portModel.find()
-      .sort({ name: 1 })
-      .lean(),
+  const [ports, vessels, shipments, requests, stateDoc] =
+    await Promise.all([
+      portModel.find()
+        .sort({ name: 1 })
+        .lean(),
 
-    vesselModel.find({ orgId })
-      .sort({ departure: 1 })
-      .lean(),
+      vesselModel.find({ orgId })
+        .sort({ departure: 1 })
+        .lean(),
 
-    shipmentModel.find({ orgId })
-      .sort({ sailingId: 1, id: 1 })
-      .lean(),
+      shipmentModel.find({ orgId })
+        .sort({ sailingId: 1, id: 1 })
+        .lean(),
 
-    requestModel.find({ orgId, status: 'pending' })
-      .sort({ createdAt: -1 })
-      .lean(),
-  ]);
+      requestModel.find({ orgId, status: 'pending' })
+        .sort({ createdAt: -1 })
+        .lean(),
+
+      stateModel.findOne({ key: stateKey(orgId) })
+        .lean(),
+    ]);
 
   const vesselMap = Object.fromEntries(
     vessels.map(vessel => [vessel.id, vessel])
@@ -84,8 +91,16 @@ async function fetchBoard(orgId = 'demo') {
     vessels: boardVessels,
     shipments: boardShipments,
     requests,
-    state: null,
+    state: stateDoc?.value ?? null,
   };
 }
 
-module.exports = { fetchBoard };
+async function resetDemo() {
+  const orgId = 'demo';
+
+  await seedDemo(orgId);
+
+  return fetchBoard(orgId);
+}
+
+module.exports = { fetchBoard, resetDemo };
