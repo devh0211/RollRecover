@@ -1,0 +1,11 @@
+class HttpError extends Error {
+  constructor(status, message, code = 'request_error') {
+    super(message);
+
+    this.name = 'HttpError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+module.exports = HttpError;
