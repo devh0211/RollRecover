@@ -1,6 +1,10 @@
-const express=require('express');
-const app=express();
+const express = require('express');
+const boardRoutes = require('./routes/board.route');
+
+const app = express();
 
 app.use(express.json());
 
-module.exports = app
+app.use('/api/board', boardRoutes);
+
+module.exports = app;
