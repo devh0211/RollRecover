@@ -12,4 +12,16 @@ async function postLogin(req, res) {
   return res.status(200).json(result);
 }
 
-module.exports = { postRegister, postLogin };
+async function postRefresh(req, res) {
+  const result = await authService.refreshSession(req.body || {});
+
+  return res.status(200).json(result);
+}
+
+async function postLogout(req, res) {
+  const result = await authService.logoutUser(req.body || {});
+
+  return res.status(200).json(result);
+}
+
+module.exports = { postRegister, postLogin, postRefresh, postLogout };

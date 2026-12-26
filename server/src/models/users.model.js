@@ -1,5 +1,25 @@
 const mongoose = require("mongoose");
 
+const refreshTokenSchema = new mongoose.Schema(
+    {
+        tokenHash: {
+            type: String,
+            required: true,
+        },
+
+        expiresAt: {
+            type: Date,
+            required: true,
+        },
+
+        createdAt: {
+            type: Date,
+            default: Date.now,
+        },
+    },
+    { _id: false }
+);
+
 const userSchema = new mongoose.Schema({
     orgID : {
         type : String,
@@ -32,6 +52,11 @@ const userSchema = new mongoose.Schema({
         enum: ['admin', 'manager', 'viewer'],
         default: 'viewer',
         required: true,
+    },
+
+    refreshTokens : {
+        type: [refreshTokenSchema],
+        default: [],
     }
 },
     {

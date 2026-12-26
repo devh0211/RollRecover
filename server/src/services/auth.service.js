@@ -7,6 +7,7 @@ const organisationModel = require('../models/organisations.model');
 const HttpError = require('../utils/httpError.util');
 
 const ACCESS_MINUTES = 15;
+const REFRESH_DAYS = 30;
 
 function secret() {
   return process.env.JWT_SECRET || 'rollrecover-dev-secret-change-in-production';
@@ -34,6 +35,42 @@ function signToken(user) {
     secret(),
     { expiresIn: `${ACCESS_MINUTES}m` }
   );
+}
+
+function sha256(value) {
+  return crypto.createHash('sha256').update(String(value)).digest('hex');
+}
+
+async function issueRefresh(userId) {
+  const raw = crypto.randomBytes(32).toString('hex');
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + REFRESH_DAYS * 86_400_000);
+
+  await userModel.updateOne(
+    { _id: userId },
+    {
+      $push: {
+        refreshTokens: {
+          $each: [{ tokenHash: sha256(raw), expiresAt, createdAt: now }],
+          $slice: -5,
+        },
+      },
+    }
+  );
+
+  return raw;
+}
+
+async function sessionFor(user) {
+  const token = signToken(user);
+  const refreshToken = await issueRefresh(user._id);
+
+  return {
+    token,
+    refreshToken,
+    expiresIn: ACCESS_MINUTES * 60,
+    user: publicUser(user),
+  };
 }
 
 async function registerUser({ email, password, name = '' } = {}) {
@@ -86,16 +123,61 @@ async function loginUser({ email, password } = {}) {
     throw new HttpError(401, 'Email or password is incorrect.', 'invalid_credentials');
   }
 
+  return sessionFor(user);
+}
+
+async function refreshSession({ refreshToken } = {}) {
+  const hash = sha256(refreshToken || '');
+  const user = await userModel.findOne({ 'refreshTokens.tokenHash': hash });
+
+  if (!user) {
+    throw new HttpError(401, 'Session expired. Please sign in again.', 'invalid_refresh');
+  }
+
+  const now = new Date();
+  const entry = user.refreshTokens.find(
+    token => token.tokenHash === hash && new Date(token.expiresAt) > now
+  );
+
+  if (!entry) {
+    user.refreshTokens = [];
+    await user.save();
+    throw new HttpError(401, 'Session expired. Please sign in again.', 'invalid_refresh');
+  }
+
+  const raw = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(now.getTime() + REFRESH_DAYS * 86_400_000);
+
+  user.refreshTokens = user.refreshTokens.filter(token => token.tokenHash !== hash);
+  user.refreshTokens.push({ tokenHash: sha256(raw), expiresAt, createdAt: now });
+  await user.save();
+
   return {
     token: signToken(user),
+    refreshToken: raw,
     expiresIn: ACCESS_MINUTES * 60,
     user: publicUser(user),
   };
 }
 
+async function logoutUser({ refreshToken } = {}) {
+  if (refreshToken) {
+    const tokenHash = sha256(refreshToken);
+
+    await userModel.updateOne(
+      { 'refreshTokens.tokenHash': tokenHash },
+      { $pull: { refreshTokens: { tokenHash } } }
+    );
+  }
+
+  return { ok: true };
+}
+
 module.exports = {
   registerUser,
   loginUser,
+  refreshSession,
+  logoutUser,
   signToken,
   publicUser,
 };
