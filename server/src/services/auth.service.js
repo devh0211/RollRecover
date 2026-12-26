@@ -110,7 +110,7 @@ async function registerUser({ email, password, name = '' } = {}) {
 
   const user = await userModel.create({
     orgID,
-    name: String(name || '').slice(0, 80),
+    name: String(name || cleanEmail.split('@')[0]).slice(0, 80),
     email: cleanEmail,
     passwordHash,
     role: 'admin',
