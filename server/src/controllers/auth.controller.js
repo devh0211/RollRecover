@@ -24,4 +24,16 @@ async function postLogout(req, res) {
   return res.status(200).json(result);
 }
 
-module.exports = { postRegister, postLogin, postRefresh, postLogout };
+async function getMe(req, res) {
+  const result = await authService.getMe(req.ctx);
+
+  return res.status(200).json(result);
+}
+
+module.exports = {
+  postRegister,
+  postLogin,
+  postRefresh,
+  postLogout,
+  getMe,
+};

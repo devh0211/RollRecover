@@ -95,9 +95,7 @@ async function fetchBoard(orgId = 'demo') {
   };
 }
 
-async function resetDemo() {
-  const orgId = 'demo';
-
+async function resetDemo(orgId = 'demo') {
   await seedDemo(orgId);
 
   return fetchBoard(orgId);

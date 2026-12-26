@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const userModel = require('../models/users.model');
 const organisationModel = require('../models/organisations.model');
 const HttpError = require('../utils/httpError.util');
+const { seedDemo } = require('../seed');
 
 const ACCESS_MINUTES = 15;
 const REFRESH_DAYS = 30;
@@ -35,6 +36,14 @@ function signToken(user) {
     secret(),
     { expiresIn: `${ACCESS_MINUTES}m` }
   );
+}
+
+function verifyToken(token) {
+  try {
+    return jwt.verify(token, secret());
+  } catch {
+    return null;
+  }
 }
 
 function sha256(value) {
@@ -107,6 +116,8 @@ async function registerUser({ email, password, name = '' } = {}) {
     role: 'admin',
   });
 
+  await seedDemo(orgID);
+
   return { user: publicUser(user) };
 }
 
@@ -173,11 +184,27 @@ async function logoutUser({ refreshToken } = {}) {
   return { ok: true };
 }
 
+async function getMe(ctx) {
+  if (!ctx || !ctx.user) {
+    return { user: null, mode: 'demo', orgId: 'demo' };
+  }
+
+  const org = await organisationModel.findOne({ orgID: ctx.orgId }).lean();
+
+  return {
+    user: ctx.user,
+    mode: 'account',
+    org: org ? { orgID: org.orgID, name: org.name, settings: org.settings } : null,
+  };
+}
+
 module.exports = {
   registerUser,
   loginUser,
   refreshSession,
   logoutUser,
+  getMe,
   signToken,
+  verifyToken,
   publicUser,
 };
