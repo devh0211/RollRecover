@@ -1,13 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { Board, Port, Shipment } from '../../../types/api';
 import { shortDate } from '../../../utils/format';
+import Hint from '../../../components/ui/Hint';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import RolledBanner from './RolledBanner';
+
+type Filter = 'all' | 'cutoff' | 'rolled' | 'recovered' | 'confirmed' | 'cancelled';
 
 // Bookings: every booking as a card. A card shows the facts a coordinator
 // checks at a glance; the full story opens in a side drawer.
 export default function BookingsView({ board }: { board: Board }) {
+  const [filter, setFilter] = useState<Filter>('all');
+
   const portMap: Record<string, Port> = useMemo(
     () => Object.fromEntries(board.ports.map((p) => [p.code, p])),
     [board.ports]
@@ -15,30 +20,51 @@ export default function BookingsView({ board }: { board: Board }) {
 
   const cutoffId = board.state?.cutoffSailingId ?? null;
 
-  const weight = (s: Shipment) => {
-    if (s.status === 'rolled') return 0;
-    if (s.status === 'recovered') return 1;
-    if (s.sailingId === cutoffId) return 2;
-    if (s.status === 'booked') return 3;
-    if (s.status === 'confirmed') return 4;
-    return 5;
+  const sorted = useMemo(() => {
+    const weight = (s: Shipment) => {
+      if (s.status === 'rolled') return 0;
+      if (s.status === 'recovered') return 1;
+      if (s.sailingId === cutoffId) return 2;
+      if (s.status === 'booked') return 3;
+      if (s.status === 'confirmed') return 4;
+      return 5;
+    };
+
+    return [...board.shipments].sort(
+      (a, b) =>
+        weight(a) - weight(b) ||
+        Date.parse(a.sailing?.departure || '') - Date.parse(b.sailing?.departure || '')
+    );
+  }, [board.shipments, cutoffId]);
+
+  const counts = {
+    all: sorted.length,
+    cutoff: sorted.filter((s) => s.sailingId === cutoffId).length,
+    rolled: sorted.filter((s) => s.status === 'rolled').length,
+    recovered: sorted.filter((s) => s.status === 'recovered').length,
+    confirmed: sorted.filter((s) => s.status === 'confirmed').length,
+    cancelled: sorted.filter((s) => s.status === 'cancelled').length,
   };
 
-  const sorted = useMemo(
-    () =>
-      [...board.shipments].sort(
-        (a, b) =>
-          weight(a) - weight(b) ||
-          Date.parse(a.sailing?.departure || '') - Date.parse(b.sailing?.departure || '')
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [board.shipments, cutoffId]
-  );
+  const filters: { id: Filter; label: string; count: number }[] = [
+    { id: 'all', label: 'All', count: counts.all },
+    { id: 'cutoff', label: 'At cut-off', count: counts.cutoff },
+    { id: 'rolled', label: 'Rolled', count: counts.rolled },
+    { id: 'recovered', label: 'Plan sent', count: counts.recovered },
+    { id: 'confirmed', label: 'Confirmed', count: counts.confirmed },
+    { id: 'cancelled', label: 'Cancelled', count: counts.cancelled },
+  ];
+
+  const visible = sorted.filter((s) => {
+    if (filter === 'all') return true;
+    if (filter === 'cutoff') return s.sailingId === cutoffId;
+    return s.status === filter;
+  });
 
   const rolled = sorted.filter((s) => s.status === 'rolled');
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
+    <div className="mx-auto max-w-310 px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -66,15 +92,54 @@ export default function BookingsView({ board }: { board: Board }) {
         </div>
       ) : (
         <section className="mt-8" aria-label="Live bookings">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-            Live bookings · {sorted.length}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+                Live bookings · {visible.length} of {sorted.length}
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                <span className="font-medium text-ink">Plan sent</span> means the plan is with the transport manager.{' '}
+                <span className="font-medium text-ink">Confirmed on board</span> means the manager accepted it.{' '}
+                <Hint term="Rolled">
+                  A booking that did not fit on its ship at cut-off. It moves to a later sailing, chosen in Recovery.
+                </Hint>
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Filter bookings by status"
+              className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-line bg-white p-1.5"
+            >
+              {filters.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilter(f.id)}
+                  aria-pressed={filter === f.id}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
+                    filter === f.id ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {f.label}
+                  <span className={`text-[10px] tabular-nums ${filter === f.id ? 'text-white/70' : 'text-muted'}`}>
+                    {f.count}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {sorted.map((s) => (
-              <BookingCard key={s.id} shipment={s} ports={portMap} />
-            ))}
-          </div>
+          {visible.length === 0 ? (
+            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-center text-[12px] text-muted">
+              No bookings match this filter.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visible.map((s) => (
+                <BookingCard key={s.id} shipment={s} ports={portMap} />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -88,7 +153,7 @@ function BookingCard({ shipment: s, ports }: { shipment: Shipment; ports: Record
   return (
     <div
       className={`card flex h-full w-full flex-col p-5 ${
-        isRolled ? 'border-[#f2d8c6] bg-gradient-to-br from-[#fffdf9] to-[#fff4ee]' : ''
+        isRolled ? 'border-[#f2d8c6] bg-linear-to-br from-[#fffdf9] to-[#fff4ee]' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">

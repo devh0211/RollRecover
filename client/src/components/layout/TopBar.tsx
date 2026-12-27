@@ -40,11 +40,11 @@ export default function TopBar({
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:px-8">
+      <div className="mx-auto flex max-w-310 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:px-8">
         <div className="flex items-center gap-2.5">
           <LogoMark />
           <span className="text-[15px] font-semibold tracking-[-0.01em]">RollRecover</span>
-          <span className="hidden rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted ring-1 ring-line sm:inline">
+          <span className="hidden rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-muted ring-1 ring-line sm:inline">
             v5
           </span>
         </div>
@@ -59,7 +59,7 @@ export default function TopBar({
               className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-white/70 px-2.5 text-[11px] font-medium text-muted transition-colors hover:text-ink sm:px-3"
             >
               <LogOut size={13} />
-              <span className="hidden max-w-[120px] truncate md:inline">{user.email}</span>
+              <span className="hidden max-w-30 truncate md:inline">{user.email}</span>
             </button>
           ) : (
             <button
