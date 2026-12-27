@@ -1,14 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getMe, logout as apiLogout } from './api/auth.api';
 import { clearSession, getToken } from './lib/storage';
-import type { User } from './types/api';
+import type { Area, User } from './types/api';
+import TopBar from './components/layout/TopBar';
+import Footer from './components/layout/Footer';
 import AuthScreen from './features/auth/AuthScreen';
 
+const AREAS: Area[] = ['bookings', 'recovery', 'fleet', 'insights'];
+
+const PLACEHOLDER: Record<Area, { title: string; text: string }> = {
+  bookings: { title: 'Bookings', text: 'The bookings board comes next.' },
+  recovery: { title: 'Recovery', text: 'Rolled cargo and its recovery plans appear here after the loading cut-off.' },
+  fleet: { title: 'Fleet', text: 'Ship capacity and transport-manager handovers appear here.' },
+  insights: { title: 'Insights', text: 'The decision log and simulated results appear here.' },
+};
+
+function areaFromHash(): Area {
+  const h = window.location.hash.replace('#', '');
+  return (AREAS as string[]).includes(h) ? (h as Area) : 'bookings';
+}
+
 export default function App() {
+  const [area, setArea] = useState<Area>(areaFromHash);
   const [user, setUser] = useState<User | null>(null);
   const [demoMode, setDemoMode] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
 
+  // Check existing session on first load.
   useEffect(() => {
     let alive = true;
 
@@ -30,11 +48,26 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const onHash = () => setArea(areaFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const go = useCallback((a: Area) => {
+    const next = AREAS.includes(a) ? a : 'bookings';
+    window.location.hash = next;
+    setArea(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const logout = () => {
     apiLogout();
     clearSession();
     setUser(null);
     setDemoMode(false);
+    setArea('bookings');
+    window.location.hash = 'bookings';
   };
 
   if (!authChecked) {
@@ -52,29 +85,20 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[1180px] flex-col px-5 py-10 sm:px-8 sm:py-16">
-      <div className="card p-8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+    <div className="flex min-h-screen flex-col">
+      <TopBar area={area} onArea={go} user={user} onLogout={logout} />
+      <main id="main" className="flex-1">
+        <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
+          <div className="card p-8">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-              {user ? 'Signed in' : 'Demo mode'}
+              {area === 'bookings' ? 'Step 1 · Coordinator' : 'Next step'}
             </div>
-            <h1 className="font-display mt-1 text-[42px] leading-none">
-              {user ? `Welcome, ${user.name || user.email}` : 'Exploring the demo'}
-            </h1>
-            <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-muted">
-              The app shell and the bookings board come next.
-            </p>
+            <h1 className="font-display mt-1 text-[46px] leading-none">{PLACEHOLDER[area].title}</h1>
+            <p className="mt-3 max-w-xl text-[13px] leading-relaxed text-muted">{PLACEHOLDER[area].text}</p>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex h-9 shrink-0 items-center rounded-full border border-line bg-white/70 px-3 text-[11px] font-medium text-muted transition-colors hover:text-ink"
-          >
-            {user ? 'Sign out' : 'Sign in'}
-          </button>
         </div>
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </div>
   );
 }
