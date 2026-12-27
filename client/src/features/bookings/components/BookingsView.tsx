@@ -1,10 +1,41 @@
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import type { Board, Port, Shipment } from '../../types/api';
-import { shortDate } from '../../lib/format';
+import type { Board, Port, Shipment } from '../../../types/api';
+import { shortDate } from '../../../utils/format';
+import StatusBadge from '../../../components/ui/StatusBadge';
+import RolledBanner from './RolledBanner';
 
+// Bookings: every booking as a card. A card shows the facts a coordinator
+// checks at a glance; the full story opens in a side drawer.
 export default function BookingsView({ board }: { board: Board }) {
-  const portMap: Record<string, Port> = Object.fromEntries(board.ports.map((p) => [p.code, p]));
-  const shipments = board.shipments;
+  const portMap: Record<string, Port> = useMemo(
+    () => Object.fromEntries(board.ports.map((p) => [p.code, p])),
+    [board.ports]
+  );
+
+  const cutoffId = board.state?.cutoffSailingId ?? null;
+
+  const weight = (s: Shipment) => {
+    if (s.status === 'rolled') return 0;
+    if (s.status === 'recovered') return 1;
+    if (s.sailingId === cutoffId) return 2;
+    if (s.status === 'booked') return 3;
+    if (s.status === 'confirmed') return 4;
+    return 5;
+  };
+
+  const sorted = useMemo(
+    () =>
+      [...board.shipments].sort(
+        (a, b) =>
+          weight(a) - weight(b) ||
+          Date.parse(a.sailing?.departure || '') - Date.parse(b.sailing?.departure || '')
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [board.shipments, cutoffId]
+  );
+
+  const rolled = sorted.filter((s) => s.status === 'rolled');
 
   return (
     <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
@@ -24,7 +55,9 @@ export default function BookingsView({ board }: { board: Board }) {
         </div>
       </motion.div>
 
-      {shipments.length === 0 ? (
+      <RolledBanner rolled={rolled} />
+
+      {sorted.length === 0 ? (
         <div className="card mt-8 p-10 text-center">
           <div className="font-display text-4xl">No bookings yet</div>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">
@@ -34,30 +67,36 @@ export default function BookingsView({ board }: { board: Board }) {
       ) : (
         <section className="mt-8" aria-label="Live bookings">
           <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-            Live bookings · {shipments.length}
+            Live bookings · {sorted.length}
           </div>
+
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {shipments.map((s) => (
+            {sorted.map((s) => (
               <BookingCard key={s.id} shipment={s} ports={portMap} />
             ))}
           </div>
         </section>
       )}
+
     </div>
   );
 }
 
 function BookingCard({ shipment: s, ports }: { shipment: Shipment; ports: Record<string, Port> }) {
+  const isRolled = s.status === 'rolled';
+
   return (
-    <div className="card flex h-full w-full flex-col p-5">
+    <div
+      className={`card flex h-full w-full flex-col p-5 ${
+        isRolled ? 'border-[#f2d8c6] bg-gradient-to-br from-[#fffdf9] to-[#fff4ee]' : ''
+      }`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{s.bookingId}</div>
           <div className="mt-0.5 truncate text-[12px] font-medium">{s.sailing?.vessel || s.sailingId}</div>
         </div>
-        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-paper px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
-          {s.status}
-        </span>
+        <StatusBadge status={s.status} />
       </div>
 
       <div className="mt-3">
@@ -100,6 +139,13 @@ function BookingCard({ shipment: s, ports }: { shipment: Shipment; ports: Record
           {shortDate(s.sailing?.departure)} → {shortDate(s.sailing?.arrival)}
         </div>
       </div>
+
+      {isRolled && (
+        <div className="mt-3 rounded-2xl border border-accent/25 bg-accent-soft/70 px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-ink">Left behind at cut-off</div>
+          <div className="mt-0.5 text-[11px] text-muted">Open its cargo file to review the booking</div>
+        </div>
+      )}
     </div>
   );
 }

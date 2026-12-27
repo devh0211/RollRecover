@@ -2,9 +2,9 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, LogIn, UserPlus } from 'lucide-react';
-import { login, register } from '../../api/auth.api';
-import { saveSession } from '../../lib/storage';
-import type { User } from '../../types/api';
+import { login, register } from '../api/auth.api';
+import { saveSession } from '../../../lib/storage';
+import type { User } from '../../../types/api';
 
 type Props = {
   onAuthed: (user: User) => void;
@@ -14,6 +14,9 @@ type Props = {
 const inputClass =
   'mt-1.5 h-11 w-full rounded-2xl border border-line bg-white px-3.5 text-[13px] font-normal normal-case tracking-normal text-ink outline-none focus:border-accent';
 
+// The first screen: one card for sign in or create account, and a card for
+// the public demo. The same words as the polished app: own numbers, own files,
+// own decisions.
 export default function AuthScreen({ onAuthed, onDemo }: Props) {
   const [mode, setMode] = useState<'login' | 'register'>('register');
   const [email, setEmail] = useState('');

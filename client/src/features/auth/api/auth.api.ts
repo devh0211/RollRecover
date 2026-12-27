@@ -1,6 +1,6 @@
-import type { Me, Session, User } from '../types/api';
-import { clearSession, getRefreshToken } from '../lib/storage';
-import { request } from './http';
+import type { Me, Session, User } from '../../../types/api';
+import { clearSession, getRefreshToken } from '../../../lib/storage';
+import { request } from '../../../lib/http';
 
 export const login = (email: string, password: string) =>
   request<Session>(

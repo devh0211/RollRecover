@@ -1,4 +1,5 @@
-import { clearSession, getRefreshToken, getToken, saveSession } from '../lib/storage';
+import { clearSession, getRefreshToken, getToken, saveSession } from './storage';
+import { API_BASE } from '../config';
 
 export type ApiError = Error & { status?: number; code?: string };
 
@@ -11,7 +12,7 @@ async function tryRefresh(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const res = await fetch('/api/auth/refresh', {
+        const res = await fetch(API_BASE + '/api/auth/refresh', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refreshToken }),
@@ -52,7 +53,7 @@ async function rawRequest(path: string, options: RequestInit): Promise<Response>
   const token = getToken();
   if (token) headers.Authorization = 'Bearer ' + token;
 
-  return fetch(path, { ...options, headers });
+  return fetch(API_BASE + path, { ...options, headers });
 }
 
 export async function request<T>(

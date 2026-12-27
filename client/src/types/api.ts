@@ -36,6 +36,13 @@ export type Port = {
   eastCoast?: boolean;
 };
 
+export type CapacityConfidence = {
+  status: 'confirmed' | 'estimated' | 'unknown';
+  confirmedOn?: string | null;
+  note?: string;
+  stale?: boolean;
+};
+
 export type Vessel = {
   id: string;
   vessel: string;
@@ -50,6 +57,8 @@ export type Vessel = {
   freightPerTonne: number;
   delayDays: number;
   status: string;
+  isCutOff?: boolean;
+  capacityConfidence?: CapacityConfidence;
   freeTonnes: number;
   utilizationPct: number;
 };
@@ -128,6 +137,7 @@ export type Shipment = {
   cards: Card[];
   recommendedOptionId?: string | null;
   plan?: Option | null;
+  source?: string;
   sailing: SailingInfo | null;
 };
 
@@ -163,6 +173,7 @@ export type LastRoll = {
 export type BoardState = {
   eventSeq: number;
   lastEventId: string | null;
+  activeEventId?: string | null;
   cutoffSailingId: string | null;
   cutoffDone: boolean;
   holds: Record<string, string>;
