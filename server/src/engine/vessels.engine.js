@@ -1,3 +1,22 @@
+const CONFIDENCE = {
+  'S-MAA-1': { status: 'confirmed', confirmedOn: 2 },
+  'S-MAA-2': { status: 'confirmed', confirmedOn: 1 },
+  'S-MAA-3': { status: 'estimated' },
+  'S-MAA-4': { status: 'unknown' },
+  'S-CMB-A': { status: 'estimated' },
+  'S-CMB-B': { status: 'estimated' },
+  'S-VTZ-1': { status: 'confirmed', confirmedOn: 1 },
+  'S-VTZ-2': { status: 'estimated' },
+  'S-KPM-1': { status: 'confirmed', confirmedOn: 3 },
+  'S-KPM-2': { status: 'unknown' },
+};
+
+const CONFIDENCE_NOTE = {
+  confirmed: 'Demo: confirmed with carrier',
+  estimated: 'Demo: estimated from schedule',
+  unknown: 'Demo: capacity not yet confirmed',
+};
+
 function getVessels(orgId = 'demo', now = Date.now()) {
   const DAY = 24 * 60 * 60 * 1000;
 
@@ -137,14 +156,23 @@ function getVessels(orgId = 'demo', now = Date.now()) {
     },
   ];
 
-  return vessels.map(vessel => ({
-    ...vessel,
-    orgId,
-    reservedTonnes: 0,
-    status: 'scheduled',
-    isCutOff: vessel.isCutOff ?? false,
-    seed: true,
-  }));
+  return vessels.map(vessel => {
+    const confidence = CONFIDENCE[vessel.id] || { status: 'confirmed' };
+
+    return {
+      ...vessel,
+      orgId,
+      reservedTonnes: 0,
+      status: 'scheduled',
+      isCutOff: vessel.isCutOff ?? false,
+      capacityConfidence: {
+        status: confidence.status,
+        confirmedOn: confidence.confirmedOn == null ? null : new Date(now - confidence.confirmedOn * DAY),
+        note: CONFIDENCE_NOTE[confidence.status],
+      },
+      seed: true,
+    };
+  });
 }
 
 module.exports = { getVessels };

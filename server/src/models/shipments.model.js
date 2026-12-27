@@ -63,7 +63,7 @@ const shipmentSchema = new mongoose.Schema({
   },
 
   lastRolledEvent: {
-    type: Date,
+    type: String,
     default: null,
   },
 
@@ -75,6 +75,11 @@ const shipmentSchema = new mongoose.Schema({
   cards: {
     type: [mongoose.Schema.Types.Mixed],
     default: [],
+  },
+
+  source: {
+    type: String,
+    default: 'seed',
   },
 
   seed: {

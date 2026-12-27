@@ -7,11 +7,11 @@ const PORTS = [
   { code: 'CCU', name: 'Kolkata', country: 'India', lat: 22.57, lng: 88.36, congestion: 0.6, eastCoast: true },
 
   { code: 'SIN', name: 'Singapore', country: 'Singapore', lat: 1.29, lng: 103.85, congestion: 0.35 },
-  { code: 'CMB', name: 'Colombo', country: 'Sri Lanka', lat: 6.93, lng: 79.84, congestion: 0.35 },
+  { code: 'CMB', name: 'Colombo', country: 'Sri Lanka', lat: 6.93, lng: 79.84, congestion: 0.4 },
   { code: 'PKG', name: 'Port Klang', country: 'Malaysia', lat: 3.0, lng: 101.39, congestion: 0.3 },
-  { code: 'SHA', name: 'Shanghai', country: 'China', lat: 31.23, lng: 121.47, congestion: 0.45 },
+  { code: 'SHA', name: 'Shanghai', country: 'China', lat: 31.23, lng: 121.47, congestion: 0.5 },
   { code: 'NGB', name: 'Ningbo', country: 'China', lat: 29.87, lng: 121.55, congestion: 0.4 },
-  { code: 'PUS', name: 'Busan', country: 'South Korea', lat: 35.18, lng: 129.06, congestion: 0.3 },
+  { code: 'PUS', name: 'Busan', country: 'South Korea', lat: 35.18, lng: 129.07, congestion: 0.3 },
   { code: 'JEA', name: 'Jebel Ali', country: 'UAE', lat: 25.01, lng: 55.06, congestion: 0.25 },
 ];
 
