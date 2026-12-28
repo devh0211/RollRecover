@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 import type { Board, Port, Shipment } from '../../../types/api';
 import { shortDate } from '../../../utils/format';
 import Hint from '../../../components/ui/Hint';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import RolledBanner from './RolledBanner';
+import CargoFile from './CargoFile';
 
 type Filter = 'all' | 'cutoff' | 'rolled' | 'recovered' | 'confirmed' | 'cancelled';
 
@@ -12,6 +14,7 @@ type Filter = 'all' | 'cutoff' | 'rolled' | 'recovered' | 'confirmed' | 'cancell
 // checks at a glance; the full story opens in a side drawer.
 export default function BookingsView({ board }: { board: Board }) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const portMap: Record<string, Port> = useMemo(
     () => Object.fromEntries(board.ports.map((p) => [p.code, p])),
@@ -62,6 +65,7 @@ export default function BookingsView({ board }: { board: Board }) {
   });
 
   const rolled = sorted.filter((s) => s.status === 'rolled');
+  const openShipment = openId ? board.shipments.find((s) => s.id === openId) || null : null;
 
   return (
     <div className="mx-auto max-w-310 px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
@@ -136,23 +140,34 @@ export default function BookingsView({ board }: { board: Board }) {
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {visible.map((s) => (
-                <BookingCard key={s.id} shipment={s} ports={portMap} />
+                <BookingCard key={s.id} shipment={s} ports={portMap} onOpen={() => setOpenId(s.id)} />
               ))}
             </div>
           )}
         </section>
       )}
 
+      {openShipment && <CargoFile shipment={openShipment} ports={portMap} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
 
-function BookingCard({ shipment: s, ports }: { shipment: Shipment; ports: Record<string, Port> }) {
+function BookingCard({
+  shipment: s,
+  ports,
+  onOpen,
+}: {
+  shipment: Shipment;
+  ports: Record<string, Port>;
+  onOpen: () => void;
+}) {
   const isRolled = s.status === 'rolled';
 
   return (
-    <div
-      className={`card flex h-full w-full flex-col p-5 ${
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`card group flex h-full w-full flex-col p-5 text-left transition hover:border-accent ${
         isRolled ? 'border-[#f2d8c6] bg-linear-to-br from-[#fffdf9] to-[#fff4ee]' : ''
       }`}
     >
@@ -211,6 +226,11 @@ function BookingCard({ shipment: s, ports }: { shipment: Shipment; ports: Record
           <div className="mt-0.5 text-[11px] text-muted">Open its cargo file to review the booking</div>
         </div>
       )}
-    </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2 pt-1 text-[12px] font-medium text-muted group-hover:text-accent">
+        <span>Open cargo file</span>
+        <ArrowRight size={14} className="shrink-0" />
+      </div>
+    </button>
   );
 }
