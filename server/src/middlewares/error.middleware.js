@@ -1,4 +1,4 @@
-const HttpError = require('../utils/httpError.util');
+const HttpError = require('../utils/httpError');
 
 function errorMiddleware(error, req, res, next) {
   if (res.headersSent) {

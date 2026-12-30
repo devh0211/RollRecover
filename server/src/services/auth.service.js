@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 
 const userModel = require('../models/users.model');
 const organisationModel = require('../models/organisations.model');
-const HttpError = require('../utils/httpError.util');
+const HttpError = require('../utils/httpError');
 const { seedDemo } = require('../seed');
 
 const ACCESS_MINUTES = 15;
