@@ -1,7 +1,7 @@
 function getShipments(orgId = 'demo', now = Date.now()) {
   const DAY = 24 * 60 * 60 * 1000;
 
-  const d = days => new Date(now + days * DAY);
+  const d = (days: number) => new Date(now + days * DAY);
 
   const base = {
     sailingId: 'S-MAA-1',
@@ -220,4 +220,4 @@ function getShipments(orgId = 'demo', now = Date.now()) {
   }));
 }
 
-module.exports = { getShipments };
+export { getShipments };

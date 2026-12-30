@@ -19,4 +19,4 @@ const PORT_MAP = Object.fromEntries(
   PORTS.map(port => [port.code, port])
 );
 
-module.exports = { PORTS, PORT_MAP };
+export { PORTS, PORT_MAP };

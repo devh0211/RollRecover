@@ -31,7 +31,7 @@ const DEFAULT_CONFIG = {
   solverTimeLimitSec: 5,
 };
 
-function mergeConfig(overrides = {}) {
+function mergeConfig(overrides: any = {}): any {
   return {
     ...DEFAULT_CONFIG,
     ...overrides,
@@ -42,7 +42,7 @@ function mergeConfig(overrides = {}) {
   };
 }
 
-function configFromOrg(org, overrides = {}) {
+function configFromOrg(org: any, overrides: any = {}): any {
   const settings = { ...DEFAULT_ORG_SETTINGS, ...((org && org.settings) || {}) };
 
   return mergeConfig({
@@ -54,4 +54,4 @@ function configFromOrg(org, overrides = {}) {
   });
 }
 
-module.exports = { DEFAULT_CONFIG, DEFAULT_ORG_SETTINGS, mergeConfig, configFromOrg };
+export { DEFAULT_CONFIG, DEFAULT_ORG_SETTINGS, mergeConfig, configFromOrg };

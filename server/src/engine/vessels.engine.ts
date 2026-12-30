@@ -20,7 +20,7 @@ const CONFIDENCE_NOTE = {
 function getVessels(orgId = 'demo', now = Date.now()) {
   const DAY = 24 * 60 * 60 * 1000;
 
-  const d = days => new Date(now + days * DAY);
+  const d = (days: number) => new Date(now + days * DAY);
 
   const vessels = [
     {
@@ -157,7 +157,7 @@ function getVessels(orgId = 'demo', now = Date.now()) {
   ];
 
   return vessels.map(vessel => {
-    const confidence = CONFIDENCE[vessel.id] || { status: 'confirmed' };
+    const confidence = (CONFIDENCE as any)[vessel.id] || { status: 'confirmed' };
 
     return {
       ...vessel,
@@ -168,11 +168,11 @@ function getVessels(orgId = 'demo', now = Date.now()) {
       capacityConfidence: {
         status: confidence.status,
         confirmedOn: confidence.confirmedOn == null ? null : new Date(now - confidence.confirmedOn * DAY),
-        note: CONFIDENCE_NOTE[confidence.status],
+        note: (CONFIDENCE_NOTE as any)[confidence.status],
       },
       seed: true,
     };
   });
 }
 
-module.exports = { getVessels };
+export { getVessels };

@@ -28,4 +28,4 @@ function getRequests(orgId = 'demo') {
   }));
 }
 
-module.exports = { getRequests };
+export { getRequests };

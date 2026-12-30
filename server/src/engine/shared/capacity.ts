@@ -1,13 +1,10 @@
-const { toMs } = require('./cost');
+import { toMs } from '../shared/cost.js';
 
-function remainingOf(sailing) {
-  return Math.max(
-    0,
-    sailing.capacityTonnes - sailing.bookedTonnes - (sailing.reservedTonnes || 0)
-  );
+export function remainingOf(sailing: any): number {
+  return Math.max(0, sailing.capacityTonnes - sailing.bookedTonnes - (sailing.reservedTonnes || 0));
 }
 
-function leg(s) {
+export function leg(s: any): any {
   return {
     sailingId: s.id,
     from: s.from,
@@ -19,12 +16,10 @@ function leg(s) {
   };
 }
 
-function fmtDay(ms) {
+export function fmtDay(ms: number): string {
   return new Date(ms).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
   });
 }
-
-module.exports = { remainingOf, leg, fmtDay };

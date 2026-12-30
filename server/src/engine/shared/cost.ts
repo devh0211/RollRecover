@@ -1,24 +1,27 @@
 const DAY = 86_400_000;
 
-function toMs(v) {
+export function toMs(v: unknown): number {
   if (typeof v === 'number') return v;
   if (v instanceof Date) return v.getTime();
-  return Date.parse(v);
+  return Date.parse(String(v));
 }
 
-function round2(n) {
+export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function clamp(n, lo, hi) {
+export function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }
 
-function delayCostPerDay(s) {
+export function delayCostPerDay(s: any): number {
   return (s.storagePerDay || 0) + (s.demurragePerDay || 0) + (s.contractPenaltyPerDay || 0);
 }
 
-function optionCost(shipment, { extraFreight = 0, waitingDays = 0, arrivalDeltaDays = 0 } = {}) {
+export function optionCost(
+  shipment: any,
+  { extraFreight = 0, waitingDays = 0, arrivalDeltaDays = 0 }: { extraFreight?: number; waitingDays?: number; arrivalDeltaDays?: number } = {}
+): { cost: number; slaBreachDays: number } {
   const slaBreachDays = Math.max(0, arrivalDeltaDays - (shipment.slaGraceDays ?? 0));
 
   const cost =
@@ -29,4 +32,4 @@ function optionCost(shipment, { extraFreight = 0, waitingDays = 0, arrivalDeltaD
   return { cost, slaBreachDays };
 }
 
-module.exports = { DAY, toMs, round2, clamp, delayCostPerDay, optionCost };
+export { DAY };
