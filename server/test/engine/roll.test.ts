@@ -1,14 +1,14 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 
-const { detectRolls, loadableCapacity } = require('../../src/engine/cutoff/roll');
-const { mergeConfig } = require('../../src/engine/config/engine.config');
+import { detectRolls, loadableCapacity } from '../../src/engine/cutoff/roll.js';
+import { mergeConfig } from '../../src/engine/config/engine.config.js';
 
 const config = mergeConfig({});
 const ports = [{ code: 'SHA', congestion: 0.5 }];
 const sailing = { id: 'S-MAA-1', from: 'SHA', capacityTonnes: 1800 };
 
-const ship = (id, tonnes, cost, extra = {}) => ({
+const ship = (id: string, tonnes: number, cost: number, extra: any = {}) => ({
   id,
   cargoTonnes: tonnes,
   priority: 'standard',
@@ -25,7 +25,6 @@ test('loadable capacity uses origin congestion', () => {
 
 test('nothing is rolled when cargo fits', () => {
   const out = detectRolls({ sailing, shipments: [ship('A', 500, 100)], ports, config });
-
   assert.equal(out.rolled.length, 0);
   assert.equal(out.excess, 0);
 });
@@ -37,8 +36,7 @@ test('cheapest shipment is rolled first', () => {
     ports,
     config,
   });
-
-  assert.deepEqual(out.rolled.map((s) => s.id), ['B']);
+  assert.deepEqual(out.rolled.map((s: any) => s.id), ['B']);
   assert.ok(out.rolledTonnes >= out.excess);
 });
 
@@ -52,7 +50,6 @@ test('same cost: lower priority rank is rolled first', () => {
       ship('B', 900, 100, { priority: 'standard' }),
     ],
   });
-
   assert.equal(out.rolled[0].id, 'B');
 });
 
@@ -67,6 +64,5 @@ test('a repeat roll is moved to the end of the order', () => {
       ship('B', 900, 50),
     ],
   });
-
   assert.equal(out.rolled[0].id, 'B');
 });
