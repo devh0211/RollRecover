@@ -1,11 +1,12 @@
-const HttpError = require('../utils/httpError');
+import type { Request, Response, NextFunction } from 'express';
+import { HttpError } from '../utils/httpError.js';
 
-function errorMiddleware(error, req, res, next) {
+export function errorMiddleware(error: any, req: Request, res: Response, next: NextFunction) {
   if (res.headersSent) {
     return next(error);
   }
 
-  if (error.type === 'entity.parse.failed') {
+  if (error?.type === 'entity.parse.failed') {
     return res.status(400).json({
       error: 'Invalid JSON body',
       code: 'invalid_json',
@@ -19,12 +20,10 @@ function errorMiddleware(error, req, res, next) {
     });
   }
 
-  console.error('[server]', error.message);
+  console.error('[server]', error?.message || error);
 
   return res.status(500).json({
     error: 'Internal server error',
     code: 'server_error',
   });
 }
-
-module.exports = errorMiddleware;
