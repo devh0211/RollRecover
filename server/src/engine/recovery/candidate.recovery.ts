@@ -191,5 +191,216 @@ export function generateCandidates(shipment: ShipmentRow, ctx: CandidateContext)
     );
   }
 
+    // 2. Two-leg option via a transshipment hub.
+  if (config.features.hub) {
+    const firstLegs = active.filter(
+      s =>
+        s.from === shipment.origin &&
+        s.to !== shipment.origin &&
+        s.to !== shipment.destination &&
+        remainingOf(s) >= tonnes
+    );
+
+    const hubs = new Map<string, { legA: Sailing; legB: Sailing; arrival: number }>();
+
+    for (const legA of firstLegs) {
+      const earliestOnward = toMs(legA.arrival) + config.transshipmentDays * DAY;
+      const legB = active
+        .filter(
+          s =>
+            s.from === legA.to &&
+            s.to === shipment.destination &&
+            remainingOf(s) >= tonnes &&
+            toMs(s.departure) >= earliestOnward
+        )
+        .sort((a, b) => toMs(a.arrival) - toMs(b.arrival) || a.id.localeCompare(b.id))[0];
+
+      if (!legB) continue;
+
+      const candidate = { legA, legB, arrival: toMs(legB.arrival) };
+      const existing = hubs.get(legA.to);
+
+      if (!existing || candidate.arrival < existing.arrival) {
+        hubs.set(legA.to, candidate);
+      }
+    }
+
+    const sortedHubs = [...hubs.entries()].sort(
+      (a, b) => a[1].arrival - b[1].arrival || a[0].localeCompare(b[0])
+    );
+
+    const maxHubs = limit(config.maxHubCandidates, 2);
+
+    for (const [hub, { legA, legB }] of sortedHubs.slice(0, maxHubs)) {
+      const freightDelta = Math.max(
+        0,
+        (legA.freightPerTonne + legB.freightPerTonne - shipment.freightPerTonne) * tonnes
+      );
+
+      const handling = config.handlingFeePerTonne * tonnes;
+      const risk = Math.max(confidenceRate(legA, config, now), confidenceRate(legB, config, now));
+      const worstConfidence =
+        confidenceRate(legA, config, now) >= confidenceRate(legB, config, now)
+          ? confidenceLabel(legA, config, now)
+          : confidenceLabel(legB, config, now);
+
+      options.push(
+        buildOption({
+          shipment,
+          type: 'via_hub',
+          label: `Via ${portName(ports, hub)} · ${legA.vessel} + ${legB.vessel}`,
+          detail: `${legA.vessel} ${legA.from}→${legA.to} (${fmtDay(toMs(legA.departure))}), then ${
+            legB.vessel
+          } ${legB.from}→${legB.to} (${fmtDay(toMs(legB.departure))}) · transshipment ${config.transshipmentDays} d`,
+          departure: toMs(legA.departure),
+          arrival: toMs(legB.arrival),
+          origDeparture,
+          origArrival,
+          freightDelta,
+          handling,
+          riskRate: risk,
+          claims: [
+            { sailingId: legA.id, tonnes },
+            { sailingId: legB.id, tonnes },
+          ],
+          legs: [legOf(legA), legOf(legB)],
+          idSuffix: `${hub}:${legA.id}:${legB.id}`,
+          meta: { hub, confidence: worstConfidence },
+          config,
+        })
+      );
+    }
+  }
+
+    // 3. Split the shipment across two direct sailings.
+  if (config.features.split) {
+    const minShare = Math.max(1, tonnes * config.minSplitShare);
+    const maxSplitPool = limit(config.maxSplitPool, 8);
+    const maxSplitPairs = limit(config.maxSplitPairs, 28);
+
+    const splitPool = active
+      .filter(
+        s =>
+          s.from === shipment.origin &&
+          s.to === shipment.destination &&
+          remainingOf(s) >= minShare
+      )
+      .sort(
+        (a, b) =>
+          sailingScore(a, shipment, origDeparture, origArrival, config) -
+            sailingScore(b, shipment, origDeparture, origArrival, config) ||
+          toMs(a.departure) - toMs(b.departure) ||
+          a.id.localeCompare(b.id)
+      )
+      .slice(0, maxSplitPool);
+
+    const pairs: Array<[Sailing, Sailing]> = [];
+
+    for (let i = 0; i < splitPool.length; i++) {
+      for (let j = i + 1; j < splitPool.length; j++) {
+        pairs.push([splitPool[i], splitPool[j]]);
+      }
+    }
+
+    const rankedPairs = pairs
+      .sort((x, y) => {
+        const sx =
+          sailingScore(x[0], shipment, origDeparture, origArrival, config) +
+          sailingScore(x[1], shipment, origDeparture, origArrival, config);
+
+        const sy =
+          sailingScore(y[0], shipment, origDeparture, origArrival, config) +
+          sailingScore(y[1], shipment, origDeparture, origArrival, config);
+
+        return sx - sy || x[0].id.localeCompare(y[0].id) || x[1].id.localeCompare(y[1].id);
+      })
+      .slice(0, maxSplitPairs);
+
+    const EPS = 1e-6;
+
+    for (const [A, B] of rankedPairs) {
+      const capA = remainingOf(A);
+      const capB = remainingOf(B);
+
+      if (capA + capB + EPS < tonnes) continue;
+
+      const lower = Math.max(minShare, tonnes - capB);
+      const upper = Math.min(capA, tonnes - minShare);
+
+      if (lower > upper + EPS) continue;
+
+      const a = round2(clamp(tonnes / 2, lower, upper));
+      const b = round2(tonnes - a);
+
+      if (a < minShare - EPS || b < minShare - EPS || a > capA + EPS || b > capB + EPS) {
+        continue;
+      }
+
+      const depA = toMs(A.departure);
+      const depB = toMs(B.departure);
+      const arrA = toMs(A.arrival);
+      const arrB = toMs(B.arrival);
+
+      const freightDelta =
+        Math.max(0, A.freightPerTonne - shipment.freightPerTonne) * a +
+        Math.max(0, B.freightPerTonne - shipment.freightPerTonne) * b;
+
+      const handling = config.splitHandlingPerTonne * tonnes;
+      const risk =
+        (confidenceRate(A, config, now) * a + confidenceRate(B, config, now) * b) / tonnes;
+
+      const worstConfidence =
+        confidenceRate(A, config, now) >= confidenceRate(B, config, now)
+          ? confidenceLabel(A, config, now)
+          : confidenceLabel(B, config, now);
+
+      const option = buildOption({
+        shipment,
+        type: 'split',
+        label: `Split load · ${A.vessel} + ${B.vessel}`,
+        detail: `${a} t on ${A.vessel} (${fmtDay(depA)}) + ${b} t on ${B.vessel} (${fmtDay(depB)})`,
+        departure: Math.min(depA, depB),
+        arrival: Math.max(arrA, arrB),
+        origDeparture,
+        origArrival,
+        freightDelta,
+        handling,
+        riskRate: risk,
+        claims: [
+          { sailingId: A.id, tonnes: a },
+          { sailingId: B.id, tonnes: b },
+        ],
+        legs: [legOf(A), legOf(B)],
+        idSuffix: `${A.id}:${B.id}`,
+        meta: { confidence: worstConfidence },
+        config,
+      });
+
+      const waitA = Math.max(0, (depA - origDeparture) / DAY);
+      const waitB = Math.max(0, (depB - origDeparture) / DAY);
+      const weightedWait = round2((waitA * a + waitB * b) / tonnes);
+      const storageDemurrage =
+        (shipment.storagePerDay || 0) + (shipment.demurragePerDay || 0);
+      const waitingCost = round2(storageDemurrage * weightedWait);
+
+      if (option.breakdown) {
+        option.waitingDays = weightedWait;
+        option.breakdown.waiting = waitingCost;
+
+        const base =
+          option.breakdown.freightDelta +
+          option.breakdown.handling +
+          waitingCost +
+          option.breakdown.slaPenalty;
+
+        option.riskUplift = round2(base * risk);
+        option.breakdown.riskUplift = option.riskUplift;
+        option.cost = round2(base + option.riskUplift);
+      }
+
+      options.push(option);
+    }
+  }
+
   return options.sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id));
 }
