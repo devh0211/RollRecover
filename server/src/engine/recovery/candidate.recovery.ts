@@ -402,5 +402,34 @@ export function generateCandidates(shipment: ShipmentRow, ctx: CandidateContext)
     }
   }
 
+    // 4. Dedicated charter as a capacity-independent fallback.
+  if (config.features.charter) {
+    const departure = Math.max(now, origDeparture) + config.charterLeadDays * DAY;
+    const transit = Math.max(DAY, origArrival - origDeparture);
+    const arrival = departure + transit + config.charterDelayDays * DAY;
+    const freightDelta = config.charterPremiumPerTonne * tonnes;
+
+    options.push(
+      buildOption({
+        shipment,
+        type: 'charter',
+        label: 'Charter a vessel',
+        detail: `Dedicated vessel, ready in ${config.charterLeadDays} days · +${config.charterDelayDays} days transit · no shared capacity`,
+        departure,
+        arrival,
+        origDeparture,
+        origArrival,
+        freightDelta,
+        handling: 0,
+        riskRate: 0,
+        claims: [],
+        legs: [],
+        idSuffix: 'charter',
+        meta: { confidence: 'confirmed' },
+        config,
+      })
+    );
+  }
+  
   return options.sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id));
 }
