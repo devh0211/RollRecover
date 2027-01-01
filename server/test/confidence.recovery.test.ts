@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateCandidates } from '../src/engine/recovery/candidate.recovery.js';
+import { generateCandidates } from '../src/engine/recovery/candidates.recovery.js';
 import { mergeConfig } from '../src/engine/config/engine.config.js';
 import type { Sailing, ShipmentRow } from '../src/engine/types.engine.js';
 
