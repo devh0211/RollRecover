@@ -1,4 +1,4 @@
-import type { ShipmentRow, When } from '../types.js';
+import type { ShipmentRow, When } from '../types.engine.js';
 
 export const DAY = 86_400_000;
 

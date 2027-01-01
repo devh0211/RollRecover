@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HttpError } from '../utils/httpError.js';
+import { HttpError } from '../utils/httpError.util.js';
 
 export function errorMiddleware(error: any, req: Request, res: Response, next: NextFunction) {
   if (res.headersSent) {

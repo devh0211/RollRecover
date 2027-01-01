@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { db } from '../db/client.js';
 import { users, organisations } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
-import { HttpError } from '../utils/httpError.js';
+import { HttpError } from '../utils/httpError.util.js';
 import { seedDemo } from '../db/seed.js';
 
 const ACCESS_MINUTES = 15;

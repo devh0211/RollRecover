@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { detectRolls, loadableCapacity } from '../../src/engine/cutoff/roll.js';
+import { detectRolls, loadableCapacity } from '../../src/engine/cutoff/roll.cutoff.js';
 import { mergeConfig } from '../../src/engine/config/engine.config.js';
 
 const config = mergeConfig({});

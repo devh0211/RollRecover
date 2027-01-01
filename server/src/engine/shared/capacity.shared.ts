@@ -1,5 +1,5 @@
-import type { Sailing } from '../types.js';
-import { toMs } from './cost.js';
+import type { Sailing } from '../types.engine.js';
+import { toMs } from './cost.shared.js';
 
 export function remainingOf(sailing: Sailing): number {
   return Math.max(
