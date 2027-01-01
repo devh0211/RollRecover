@@ -1,18 +1,22 @@
-import { toMs } from '../shared/cost.js';
+import type { Sailing } from '../types.js';
+import { toMs } from './cost.js';
 
-export function remainingOf(sailing: any): number {
-  return Math.max(0, sailing.capacityTonnes - sailing.bookedTonnes - (sailing.reservedTonnes || 0));
+export function remainingOf(sailing: Sailing): number {
+  return Math.max(
+    0,
+    (sailing.capacityTonnes || 0) - (sailing.bookedTonnes || 0) - (sailing.reservedTonnes || 0)
+  );
 }
 
-export function leg(s: any): any {
+export function legOf(s: Sailing) {
   return {
     sailingId: s.id,
     from: s.from,
     to: s.to,
     vessel: s.vessel,
-    service: s.service,
-    departure: toMs(s.departure),
-    arrival: toMs(s.arrival),
+    service: s.service ?? null,
+    departure: new Date(toMs(s.departure)).toISOString(),
+    arrival: new Date(toMs(s.arrival)).toISOString(),
   };
 }
 
