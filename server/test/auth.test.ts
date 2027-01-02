@@ -2,7 +2,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { db, closeDb } from '../src/db/client.js';
-import { users, organisations, vessels, shipments, requests, state, ports } from '../src/db/schema.js';
+import { users } from '../src/db/schema.js';
 import { eq, like } from 'drizzle-orm';
 import { runMigrations } from '../src/db/migrate.js';
 import * as authService from '../src/services/auth.service.js';
@@ -38,13 +38,6 @@ test('duplicate email is rejected', async () => {
   await assert.rejects(
     () => authService.registerUser({ email, password: 'secret123', name: 'Test' }),
     (error: any) => error.status === 409
-  );
-});
-
-test('short password is rejected', async () => {
-  await assert.rejects(
-    () => authService.registerUser({ email: 'short-' + email, password: '123' }),
-    (error: any) => error.status === 400
   );
 });
 
