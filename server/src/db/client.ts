@@ -13,6 +13,9 @@ export const pool = new Pool({
 
 export const db = drizzle(pool, { schema });
 
+export type DbClient = typeof db;
+export type DbLike = Pick<DbClient, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
+
 export async function checkDb(): Promise<boolean> {
   try {
     await pool.query('SELECT 1');
